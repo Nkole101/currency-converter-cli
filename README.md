@@ -20,7 +20,7 @@ This project demonstrates professional software engineering practices, including
 ## Installation
 
 ```bash
-git clone https://github.com/yourusername/currency-converter-cli.git
+git clone https://github.com/Nkole101/currency-converter-cli.git
 cd currency-converter-cli
 pip install -r requirements.txt
 ```
@@ -54,7 +54,6 @@ python main.py USD ZMW 10
 
 ## Future Improvements
 
-- Add currency list command
 - Add caching
 - Add GUI (Tkinter or Web)
 - Add historical data
