@@ -28,9 +28,7 @@ class CurrencyConverter:
     def list_currencies(self):
         app_logger.info("Fetching list of supported currencies.")
         try:
-            currencies = self.api.get_supported_currencies()
-            app_logger.info(f"Successfully fetched {len(currencies)} supported currencies.")
-            return currencies
+            return self.api.get_supported_currencies()
         except Exception as e:
             app_logger.error(f"Error fetching supported currencies: {e}", exc_info=True)
             raise
