@@ -1,3 +1,13 @@
 __pycache__/
 *.pyc
 app.log
+
+# frontend
+frontend/node_modules/
+frontend/dist/
+frontend/dev-dist/
+frontend/.env
+frontend/.env.local
+
+# python venv
+.venv*/
