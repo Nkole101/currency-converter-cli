@@ -188,6 +188,11 @@ export function currencyLabel(code) {
   return info ? `${code} - ${info.name}` : code
 }
 
+export function countryName(code) {
+  const info = CURRENCY_INFO[code]
+  return info ? info.countries[0] : code
+}
+
 export function currencyMatchesQuery(code, query) {
   if (!query.trim()) return true
   const q = query.trim().toLowerCase()

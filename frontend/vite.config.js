@@ -10,8 +10,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Currency Converter',
-        short_name: 'Currency',
+        name: 'Accuracy',
+        short_name: 'Accuracy',
         description: 'Convert between 150+ currencies using real-time exchange rates.',
         theme_color: '#16655c',
         background_color: '#16655c',

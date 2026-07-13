@@ -17,7 +17,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root[data-theme='default'] {
     --bg: #101114;
     --card-bg: #1c1e24;
     --text: #f3f4f6;
@@ -26,6 +26,43 @@
     --accent: #2fa393;
     --accent-hover: #3bbaa8;
   }
+}
+
+:root[data-theme='midnight'] {
+  --bg: #0b0f1a;
+  --card-bg: #151b2b;
+  --text: #eef1f8;
+  --text-muted: #8891a7;
+  --border: #262f45;
+  --accent: #2fa393;
+  --accent-hover: #3bbaa8;
+  --error: #ff6b6b;
+}
+
+:root[data-theme='worldcup'] {
+  --bg: #eef8f0;
+  --card-bg: #ffffff;
+  --text: #0b2e1d;
+  --text-muted: #4a6b57;
+  --border: #bfe3c9;
+  --accent: #0b7a3c;
+  --accent-hover: #095f2f;
+  --error: #d32f2f;
+}
+
+:root[data-theme='worldcup'] .card {
+  border-top: 6px solid #ffcd00;
+}
+
+:root[data-theme='sunset'] {
+  --bg: #2b1055;
+  --card-bg: #3a1670;
+  --text: #fdf1ff;
+  --text-muted: #c9a9e8;
+  --border: #5a2c96;
+  --accent: #ff6b35;
+  --accent-hover: #ff8557;
+  --error: #ffb4a2;
 }
 
 * {

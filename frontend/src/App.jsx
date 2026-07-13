@@ -1,25 +1,19 @@
 import { useEffect, useState } from 'react'
 import { fetchCurrencies, convertCurrency } from './api'
 import CurrencySelect from './CurrencySelect'
+import ThemePicker from './ThemePicker'
+import LoadingScreen from './LoadingScreen'
+import { useTheme } from './useTheme'
 import { currencyLabel } from './currencyData'
 import './App.css'
 
-function App() {
-  const [currencies, setCurrencies] = useState([])
-  const [from, setFrom] = useState('USD')
-  const [to, setTo] = useState('ZMW')
+function useConverter(initialFrom, initialTo) {
+  const [from, setFrom] = useState(initialFrom)
+  const [to, setTo] = useState(initialTo)
   const [amount, setAmount] = useState('10')
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const [loadingCurrencies, setLoadingCurrencies] = useState(true)
-
-  useEffect(() => {
-    fetchCurrencies()
-      .then((list) => setCurrencies(list))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoadingCurrencies(false))
-  }, [])
 
   async function handleConvert(e) {
     e.preventDefault()
@@ -42,63 +36,117 @@ function App() {
     setResult(null)
   }
 
+  return { from, setFrom, to, setTo, amount, setAmount, result, loading, error, handleConvert, handleSwap }
+}
+
+function ConverterForm({ converter, currencies, loadingCurrencies }) {
+  const { from, setFrom, to, setTo, amount, setAmount, result, loading, error, handleConvert, handleSwap } = converter
+
+  return (
+    <form onSubmit={handleConvert}>
+      <label className="field">
+        <span>Amount</span>
+        <input
+          type="number"
+          inputMode="decimal"
+          step="any"
+          min="0"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          required
+        />
+      </label>
+
+      <div className="currency-row">
+        <CurrencySelect
+          label="From"
+          value={from}
+          onChange={setFrom}
+          currencies={currencies}
+          disabled={loadingCurrencies}
+        />
+
+        <button type="button" className="swap-btn" onClick={handleSwap} aria-label="Swap currencies">
+          ⇄
+        </button>
+
+        <CurrencySelect
+          label="To"
+          value={to}
+          onChange={setTo}
+          currencies={currencies}
+          disabled={loadingCurrencies}
+        />
+      </div>
+
+      <button type="submit" className="convert-btn" disabled={loading || loadingCurrencies}>
+        {loading ? 'Converting…' : 'Convert'}
+      </button>
+
+      {error && <p className="error">{error}</p>}
+
+      {result && (
+        <div className="result">
+          <p>
+            {result.amount.toFixed(2)} {result.from} = <strong>{result.result.toFixed(2)} {result.to}</strong>
+          </p>
+          <p className="result-names">
+            {currencyLabel(result.from)} → {currencyLabel(result.to)}
+          </p>
+        </div>
+      )}
+    </form>
+  )
+}
+
+function App() {
+  const { theme, setTheme, custom, updateCustom } = useTheme()
+  const [currencies, setCurrencies] = useState([])
+  const [loadingCurrencies, setLoadingCurrencies] = useState(true)
+  const [loadError, setLoadError] = useState(null)
+  const [showSecondRow, setShowSecondRow] = useState(false)
+
+  const primary = useConverter('USD', 'ZMW')
+  const secondary = useConverter('USD', 'EUR')
+
+  useEffect(() => {
+    fetchCurrencies()
+      .then((list) => setCurrencies(list))
+      .catch((err) => setLoadError(err.message))
+      .finally(() => setLoadingCurrencies(false))
+  }, [])
+
+  if (loadingCurrencies) {
+    return <LoadingScreen />
+  }
+
   return (
     <div className="page">
       <main className="card">
-        <h1>Currency Converter</h1>
+        <div className="card-header">
+          <h1>Accuracy</h1>
+          <ThemePicker theme={theme} setTheme={setTheme} custom={custom} updateCustom={updateCustom} />
+        </div>
 
-        <form onSubmit={handleConvert}>
-          <label className="field">
-            <span>Amount</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="any"
-              min="0"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-            />
-          </label>
+        {loadError && <p className="error">{loadError}</p>}
 
-          <div className="currency-row">
-            <CurrencySelect
-              label="From"
-              value={from}
-              onChange={setFrom}
-              currencies={currencies}
-              disabled={loadingCurrencies}
-            />
+        <ConverterForm converter={primary} currencies={currencies} loadingCurrencies={loadingCurrencies} />
 
-            <button type="button" className="swap-btn" onClick={handleSwap} aria-label="Swap currencies">
-              ⇄
-            </button>
-
-            <CurrencySelect
-              label="To"
-              value={to}
-              onChange={setTo}
-              currencies={currencies}
-              disabled={loadingCurrencies}
-            />
-          </div>
-
-          <button type="submit" className="convert-btn" disabled={loading || loadingCurrencies}>
-            {loading ? 'Converting…' : 'Convert'}
+        {showSecondRow ? (
+          <>
+            <hr className="converter-divider" />
+            <div className="second-row-header">
+              <span>Second conversion</span>
+              <button type="button" className="remove-row-btn" onClick={() => setShowSecondRow(false)}>
+                Remove
+              </button>
+            </div>
+            <ConverterForm converter={secondary} currencies={currencies} loadingCurrencies={loadingCurrencies} />
+          </>
+        ) : (
+          <button type="button" className="add-row-btn" onClick={() => setShowSecondRow(true)}>
+            + Add another conversion
           </button>
-        </form>
-
-        {error && <p className="error">{error}</p>}
-
-        {result && (
-          <div className="result">
-            <p>
-              {result.amount.toFixed(2)} {result.from} = <strong>{result.result.toFixed(2)} {result.to}</strong>
-            </p>
-            <p className="result-names">
-              {currencyLabel(result.from)} → {currencyLabel(result.to)}
-            </p>
-          </div>
         )}
       </main>
     </div>
