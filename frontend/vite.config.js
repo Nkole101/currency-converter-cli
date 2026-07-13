@@ -37,17 +37,12 @@ export default defineConfig({
         ],
       },
       workbox: {
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-cache',
-              networkTimeoutSeconds: 5,
-              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 },
-            },
-          },
-        ],
+        // No runtimeCaching for the API: it lives on a different origin
+        // (Render) than the app (Vercel), and Safari/WebKit has a known bug
+        // where a service worker intercepting and re-streaming a chunked,
+        // cross-origin response can hang indefinitely. Leaving API requests
+        // unmatched lets the browser handle them with a normal, unmodified
+        // fetch instead.
       },
     }),
   ],
