@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { fetchCurrencies, convertCurrency } from './api'
 import CurrencySelect from './CurrencySelect'
+import CalculatorInput from './CalculatorInput'
 import ThemePicker from './ThemePicker'
 import LoadingScreen from './LoadingScreen'
 import { useTheme } from './useTheme'
 import { currencyLabel } from './currencyData'
+import { evaluateExpression } from './mathEval'
 import './App.css'
 
 function useConverter(initialFrom, initialTo) {
@@ -19,9 +21,18 @@ function useConverter(initialFrom, initialTo) {
     e.preventDefault()
     setError(null)
     setResult(null)
+
+    let value
+    try {
+      value = evaluateExpression(amount)
+    } catch {
+      setError('Enter a valid amount or expression')
+      return
+    }
+
     setLoading(true)
     try {
-      const data = await convertCurrency(from, to, amount)
+      const data = await convertCurrency(from, to, value)
       setResult(data)
     } catch (err) {
       setError(err.message)
@@ -44,18 +55,7 @@ function ConverterForm({ converter, currencies, loadingCurrencies }) {
 
   return (
     <form onSubmit={handleConvert}>
-      <label className="field">
-        <span>Amount</span>
-        <input
-          type="number"
-          inputMode="decimal"
-          step="any"
-          min="0"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          required
-        />
-      </label>
+      <CalculatorInput label="Amount" value={amount} onChange={setAmount} />
 
       <div className="currency-row">
         <CurrencySelect
