@@ -1,5 +1,9 @@
 import { OPERATOR_KEYS } from './calculatorKeys'
 
+function keepCaret(e) {
+  e.preventDefault()
+}
+
 function CalcOperatorRow({ onPress }) {
   return (
     <div className="calc-op-row">
@@ -8,6 +12,7 @@ function CalcOperatorRow({ onPress }) {
           key={key}
           type="button"
           className={`calc-chip${key === 'C' ? ' calc-chip-clear' : ''}`}
+          onPointerDown={keepCaret}
           onClick={() => onPress(key)}
         >
           {key}

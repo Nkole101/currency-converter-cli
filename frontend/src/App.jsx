@@ -16,6 +16,34 @@ function useConverter(initialFrom, initialTo) {
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [rate, setRate] = useState(null)
+  const [rateError, setRateError] = useState(null)
+
+  useEffect(() => {
+    if (!from || !to) return
+    let cancelled = false
+
+    if (from === to) {
+      setRate(1)
+      setRateError(null)
+      return
+    }
+
+    convertCurrency(from, to, 1)
+      .then((data) => {
+        if (!cancelled) {
+          setRate(data.result)
+          setRateError(null)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setRateError(err.message)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [from, to])
 
   async function handleConvert(e) {
     e.preventDefault()
@@ -47,11 +75,11 @@ function useConverter(initialFrom, initialTo) {
     setResult(null)
   }
 
-  return { from, setFrom, to, setTo, amount, setAmount, result, loading, error, handleConvert, handleSwap }
+  return { from, setFrom, to, setTo, amount, setAmount, result, loading, error, rate, rateError, handleConvert, handleSwap }
 }
 
 function ConverterForm({ converter, currencies, loadingCurrencies }) {
-  const { from, setFrom, to, setTo, amount, setAmount, result, loading, error, handleConvert, handleSwap } = converter
+  const { from, setFrom, to, setTo, amount, setAmount, result, loading, error, rate, rateError, handleConvert, handleSwap } = converter
 
   return (
     <form onSubmit={handleConvert}>
@@ -78,6 +106,10 @@ function ConverterForm({ converter, currencies, loadingCurrencies }) {
           disabled={loadingCurrencies}
         />
       </div>
+
+      <p className="live-rate">
+        {rateError ? rateError : rate == null ? 'Loading rate…' : `1 ${from} = ${rate.toFixed(4)} ${to}`}
+      </p>
 
       <button type="submit" className="convert-btn" disabled={loading || loadingCurrencies}>
         {loading ? 'Converting…' : 'Convert'}

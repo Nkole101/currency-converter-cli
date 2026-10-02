@@ -11,3 +11,6 @@ frontend/.env.local
 
 # python venv
 .venv*/
+
+# firebase
+.firebase/

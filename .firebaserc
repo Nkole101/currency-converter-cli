@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "convertor-mwanza"
+  },
+  "targets": {
+    "convertor-mwanza": {
+      "hosting": {
+        "frontend": [
+          "accuracy-convert"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

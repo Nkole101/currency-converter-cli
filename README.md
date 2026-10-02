@@ -36,7 +36,7 @@ flowchart TD
         Logger["logger.py<br/>app.log"]
     end
 
-    subgraph Backend["backend/ - FastAPI, deployed on Render"]
+    subgraph Backend["backend/ - FastAPI, deployed on Cloud Run"]
         Server["server.py<br/>REST endpoints"]
     end
 
@@ -57,8 +57,8 @@ flowchart TD
 ```mermaid
 sequenceDiagram
     actor User
-    participant PWA as React PWA (Vercel)
-    participant API as FastAPI (Render)
+    participant PWA as React PWA (Firebase Hosting)
+    participant API as FastAPI (Cloud Run)
     participant Conv as CurrencyConverter
     participant Ext as open.er-api.com
 
@@ -78,10 +78,10 @@ sequenceDiagram
 flowchart LR
     Dev["Developer"] -- "git push" --> GitHub[("GitHub repo")]
 
-    GitHub -- "auto-deploy" --> Render["Render<br/>backend/ FastAPI service"]
-    GitHub -- "auto-deploy" --> Vercel["Vercel<br/>frontend/ static PWA"]
+    GitHub -- "gcloud run deploy" --> CloudRun["Google Cloud Run<br/>backend/ FastAPI service"]
+    GitHub -- "firebase deploy" --> Firebase["Firebase Hosting<br/>frontend/ static PWA"]
 
-    Vercel -- "VITE_API_URL" --> Render
+    Firebase -- "VITE_API_URL" --> CloudRun
 
     subgraph Users
         iOS["iOS Safari"]
@@ -89,9 +89,9 @@ flowchart LR
         Web["Any browser"]
     end
 
-    iOS -- HTTPS --> Vercel
-    Win -- HTTPS --> Vercel
-    Web -- HTTPS --> Vercel
+    iOS -- HTTPS --> Firebase
+    Win -- HTTPS --> Firebase
+    Web -- HTTPS --> Firebase
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for a deeper dive, including the PWA install/offline flow and module responsibilities.
@@ -106,15 +106,16 @@ currency-converter-cli/
 ├── utils.py                   # Input validation helpers
 ├── logger.py                  # Logging configuration (writes app.log)
 ├── requirements.txt            # CLI dependencies
-├── render.yaml                 # Render deploy config for backend/
+├── Dockerfile                  # Container build for the Cloud Run backend
+├── firebase.json                # Firebase Hosting config (serves frontend/dist)
+├── .firebaserc                   # Firebase project/site targets
 │
-├── backend/                    # FastAPI web API (deployed on Render)
+├── backend/                    # FastAPI web API (deployed on Google Cloud Run)
 │   ├── server.py                 # REST endpoints, wraps converter.py
 │   └── requirements.txt
 │
-└── frontend/                   # React + Vite PWA (deployed on Vercel)
+└── frontend/                   # React + Vite PWA (deployed on Firebase Hosting)
     ├── vite.config.js             # vite-plugin-pwa (manifest, service worker)
-    ├── vercel.json                 # SPA rewrite config
     ├── public/                     # PWA icons (192/512/maskable/apple-touch)
     └── src/
         ├── App.jsx                   # Converter form + result
@@ -163,22 +164,38 @@ By default the frontend talks to `http://127.0.0.1:8000`. Override this by creat
 
 ## Deployment
 
-### Backend → Render
+### Backend → Google Cloud Run
 
-1. Push this repo to GitHub.
-2. In Render, create a new **Web Service** from the repo (it will pick up `render.yaml` automatically).
-3. Once deployed, note the service URL, e.g. `https://currency-converter-api.onrender.com`.
-4. (Optional but recommended) set the `ALLOWED_ORIGINS` env var on the Render service to your Vercel frontend URL instead of `*`, to restrict CORS.
+1. Authenticate the `gcloud` CLI and set the target project: `gcloud config set project <project-id>`.
+2. From the repo root, build and deploy straight from source (Cloud Build reads the root `Dockerfile`):
 
-### Frontend → Vercel
+   ```bash
+   gcloud run deploy currency-converter-api \
+     --source . \
+     --region us-central1 \
+     --allow-unauthenticated \
+     --set-env-vars ALLOWED_ORIGINS="*"
+   ```
 
-1. In Vercel, import the repo and set the project **Root Directory** to `frontend`.
-2. Set the environment variable `VITE_API_URL` to your Render backend URL from above.
-3. Deploy. Vercel auto-detects the Vite build (`npm run build`, output `dist`).
+3. Note the printed Service URL, e.g. `https://currency-converter-api-<hash>.us-central1.run.app`.
+4. (Optional but recommended) once the frontend Hosting URL is known, redeploy with `--set-env-vars ALLOWED_ORIGINS="https://your-site.web.app"` instead of `*`, to restrict CORS.
+
+### Frontend → Firebase Hosting
+
+`VITE_API_URL` is baked into the static bundle at build time, so it must be set before `npm run build`, not at deploy time.
+
+```bash
+cd frontend
+VITE_API_URL="<backend Cloud Run URL from above>" npm run build
+cd ..
+firebase deploy --only hosting:frontend --project convertor-mwanza
+```
+
+The hosting site/project targets are already wired up in `.firebaserc` (target `frontend` → site `accuracy-convert`). To point at a different Firebase project or site, edit `.firebaserc` or run `firebase target:apply hosting frontend <site-id>`.
 
 ### PWA install
 
-Once the frontend is deployed over HTTPS (Vercel gives you this by default):
+Once the frontend is deployed over HTTPS (Firebase Hosting gives you this by default):
 - **Windows/Chrome/Edge**: visit the site, click the install icon in the address bar.
 - **iOS Safari**: open the site, tap Share → "Add to Home Screen".
 - **Android**: Chrome will prompt to install, or use the browser menu → "Install app".
